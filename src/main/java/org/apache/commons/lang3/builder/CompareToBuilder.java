@@ -84,9 +84,12 @@ import org.apache.commons.lang3.ObjectUtils;
  * unless the appropriate permissions are set up correctly. It is also
  * slower than appending explicitly.
  * </p>
+ *
  * <p>
- * See also {@link AbstractBuilder#setForceAccessible(boolean)}
+ * See also {@link AbstractBuilder#setForceAccessible(boolean)} to learn how the {@code "AbstractReflection.forceAccessible"} system property controls
+ * whether {@code reflectionCompare} calls {@code setAccessible(true)} on fields.
  * </p>
+ *
  * <p>
  * A typical implementation of {@code compareTo(Object)} using
  * {@code reflectionCompare} looks like:

@@ -78,13 +78,13 @@ import org.apache.commons.lang3.Validate;
  * </p>
  *
  * <p>
- * Alternatively, there is a method that uses reflection to determine the fields to test. Because these fields are
- * usually private, the method, {@code reflectionHashCode}, uses {@code AccessibleObject.setAccessible}
- * to change the visibility of the fields. This will fail under a security manager, unless the appropriate permissions
- * are set up correctly. It is also slower than testing explicitly.
+ * Alternatively, the {@code reflectionHashCode} methods use reflection to determine which fields to include. By default, they call
+ * {@code setAccessible(true)} to access private fields. If the {@code "AbstractReflection.forceAccessible"} system property is {@code false},
+ * they skip fields whose accessible flag is unset, just like {@link EqualsBuilder#reflectionEquals(Object, Object, String...)}.
  * </p>
+ *
  * <p>
- * See also {@link AbstractBuilder#setForceAccessible(boolean)}
+ * See also {@link AbstractBuilder#setForceAccessible(boolean)} for details on how the system property is read and interpreted.
  * </p>
  *
  * <p>
@@ -165,7 +165,7 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
 
     /**
      * Detects cycles among the objects on the current reflection path in this thread, so that
-     * {@link #reflectionAppend(Object, Class, HashCodeBuilder, boolean, String[], boolean)} visits each object at most once per path, and
+     * {@link #reflectionAppend(Object, Class, HashCodeBuilder, boolean, String[])} visits each object at most once per path, and
      * {@link #append(Object)} does not recurse into an object being reflected on.
      */
     private static final CycleGuard.ForObjects REFLECTION_GUARD = CycleGuard.ofObjects();
@@ -173,7 +173,7 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
     /**
      * Detects cycles among the objects on the current {@link #append(Object)} path in this thread, so that an object already on the path is cut at its first
      * repetition. This is kept separate from {@link #REFLECTION_GUARD} so that guarding {@code append} against its own re-entrant cycles does not trip the
-     * reflection cycle guard checked by {@link #reflectionAppend(Object, Class, HashCodeBuilder, boolean, String[], boolean)}.
+     * reflection cycle guard checked by {@link #reflectionAppend(Object, Class, HashCodeBuilder, boolean, String[])}.
      */
     private static final CycleGuard.ForObjects APPEND_GUARD = CycleGuard.ofObjects();
 
@@ -229,10 +229,9 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      *            whether to use transient fields
      * @param excludeFields
      *            Collection of String field names to exclude from use in calculation of hash code
-     * @param forceAccessible Whether to set fields' accessible flags
      */
     private static void reflectionAppend(final Object object, final Class<?> clazz, final HashCodeBuilder builder, final boolean useTransients,
-            final String[] excludeFields, final boolean forceAccessible) {
+            final String[] excludeFields) {
         final Object[] path = REFLECTION_GUARD.path();
         final int level = REFLECTION_GUARD.enter(path, object);
         if (level == CycleGuard.CYCLE) {
@@ -247,7 +246,7 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
                     && (useTransients || !Modifier.isTransient(field.getModifiers()))
                     && !Modifier.isStatic(field.getModifiers())
                     && !field.isAnnotationPresent(HashCodeExclude.class)) {
-                    if (setAccessible(forceAccessible, field)) {
+                    if (builder.setAccessible(field)) {
                         builder.append(Reflection.getUnchecked(field, object));
                     }
                 }
@@ -261,9 +260,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * Uses reflection to build a valid hash code from the fields of {@code object}.
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>
@@ -300,9 +298,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * Uses reflection to build a valid hash code from the fields of {@code object}.
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>
@@ -342,9 +339,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * Uses reflection to build a valid hash code from the fields of {@code object}.
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>
@@ -388,10 +384,10 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
         Objects.requireNonNull(object, "object");
         final HashCodeBuilder builder = new HashCodeBuilder(initialNonZeroOddNumber, multiplierNonZeroOddNumber);
         Class<?> clazz = object.getClass();
-        reflectionAppend(object, clazz, builder, testTransients, excludeFields, true);
+        reflectionAppend(object, clazz, builder, testTransients, excludeFields);
         while (clazz.getSuperclass() != null && clazz != reflectUpToClass) {
             clazz = clazz.getSuperclass();
-            reflectionAppend(object, clazz, builder, testTransients, excludeFields, true);
+            reflectionAppend(object, clazz, builder, testTransients, excludeFields);
         }
         return builder.toHashCode();
     }
@@ -404,9 +400,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * </p>
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>
@@ -440,9 +435,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * </p>
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>
@@ -475,9 +469,8 @@ public class HashCodeBuilder extends AbstractReflection implements Builder<Integ
      * </p>
      *
      * <p>
-     * It uses {@code AccessibleObject.setAccessible} to gain access to private fields. This means that it will
-     * throw a security exception if run under a security manager, if the permissions are not set up correctly. It is
-     * also not as efficient as testing explicitly.
+     * By default, this method calls {@code setAccessible(true)} to access private fields, which can throw a {@link SecurityException} if access is denied.
+     * Set the {@code "AbstractReflection.forceAccessible"} system property to {@code false} to skip fields whose accessible flag is unset.
      * </p>
      *
      * <p>

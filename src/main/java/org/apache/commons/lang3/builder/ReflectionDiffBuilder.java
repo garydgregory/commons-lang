@@ -34,6 +34,11 @@ import org.apache.commons.lang3.reflect.FieldUtils;
  * </p>
  *
  * <p>
+ * See {@link AbstractBuilder#setForceAccessible(boolean)} to learn how to override the {@code "AbstractReflection.forceAccessible"} system property
+ * when comparing inaccessible fields.
+ * </p>
+ *
+ * <p>
  * To use this class, write code as follows:
  * </p>
  *

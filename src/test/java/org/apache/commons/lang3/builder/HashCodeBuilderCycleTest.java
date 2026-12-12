@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.ClearSystemProperty;
 
 /**
  * Tests cycles in {@link HashCodeBuilder} and cleanup of its separate append and reflection guards.
@@ -295,6 +296,7 @@ class HashCodeBuilderCycleTest {
      * A cycle that alternates between reflectionHashCode() and append(Object) is cut by whichever guard sees the repetition first.
      */
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void cycleThroughReflectionHashCodeIsCut() {
         final ReflectiveNode reflective = new ReflectiveNode();
         final AppendingNode appending = new AppendingNode();
