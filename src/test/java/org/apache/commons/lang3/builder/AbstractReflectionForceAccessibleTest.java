@@ -144,6 +144,34 @@ class AbstractReflectionForceAccessibleTest extends AbstractLangTest {
 
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
+    void testEqualsBuilderBypassesStringsWithoutReadingProperty(final boolean forceAccessible) {
+        System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, Boolean.toString(forceAccessible));
+        withCountingProperties(counting -> {
+            for (final EqualsBuilder builder : new EqualsBuilder[] { new EqualsBuilder(), EqualsBuilder.builder().get() }) {
+                builder.setTestRecursive(true);
+                assertFalse(builder.append("left", "right").isEquals());
+                builder.reset();
+                assertFalse(builder.reflectionAppend("left", "right").isEquals());
+            }
+            assertEquals(0, counting.reads);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void testEqualsBuilderExplicitAccessAppliesToFieldsButBypassesStrings(final boolean forceAccessible) {
+        System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, Boolean.toString(!forceAccessible));
+        withCountingProperties(counting -> {
+            final EqualsBuilder builder = EqualsBuilder.builder().setForceAccessible(forceAccessible).get().setTestRecursive(true);
+            assertEquals(!forceAccessible, builder.append(new Sample(4), new Sample(5)).isEquals());
+            builder.reset();
+            assertFalse(builder.append("left", "right").isEquals());
+            assertEquals(0, counting.reads);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
     void testEqualsBuilderResetRetainsResolvedDefault(final boolean forceAccessible) {
         System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, Boolean.toString(forceAccessible));
         withCountingProperties(counting -> {

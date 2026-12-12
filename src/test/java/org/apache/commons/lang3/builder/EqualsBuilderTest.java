@@ -27,7 +27,6 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -1146,27 +1145,31 @@ class EqualsBuilderTest extends AbstractBuilderTest {
 
     @Test
     void testObjectRecursiveGenericString() {
-        // Note: Do not use literals, because string literals are always mapped by same object (internal() of String))!
-        final String s1A = String.valueOf(1);
+        // LANG-1356: Populate the hash code cache of only one of two distinct, equal strings.
+        final String s1A = String.valueOf(new char[] { '1' });
         final TestRecursiveGenericObject<String> o1A = new TestRecursiveGenericObject<>(s1A);
-        final TestRecursiveGenericObject<String> o1B = new TestRecursiveGenericObject<>(String.valueOf(1));
-        final TestRecursiveGenericObject<String> o2 = new TestRecursiveGenericObject<>(String.valueOf(2));
-
-        // To trigger bug reported in LANG-1356, call hashCode only on string in instance o1_a
+        final TestRecursiveGenericObject<String> o1B = new TestRecursiveGenericObject<>(String.valueOf(new char[] { '1' }));
+        final TestRecursiveGenericObject<String> o2 = new TestRecursiveGenericObject<>("2");
         s1A.hashCode();
 
-        assertTrue(new EqualsBuilder().setTestRecursive(true).append(o1A, o1B).isEquals());
-        assertTrue(new EqualsBuilder().setTestRecursive(true).append(o1B, o1A).isEquals());
-
-        assertFalseIfAccessible(new EqualsBuilder().setTestRecursive(true).append(o1B, o2).isEquals());
+        for (final EqualsBuilder builder : Arrays.asList(new EqualsBuilder(), EqualsBuilder.builder().get())) {
+            builder.setTestRecursive(true);
+            assertTrue(builder.append(o1A, o1B).isEquals());
+            assertTrue(builder.append(o1B, o1A).isEquals());
+            assertFalseIfAccessible(builder.append(o1B, o2).isEquals());
+        }
     }
 
     @Test
     void testObjectsBypassReflectionClasses() {
-        final List<Class<?>> bypassReflectionClasses = new ArrayList<>();
-        bypassReflectionClasses.add(List.class);
-        bypassReflectionClasses.add(Boolean.class);
-        assertTrue(new EqualsBuilder().setBypassReflectionClasses(bypassReflectionClasses).isEquals());
+        final TestRecursiveInnerObject left = new TestRecursiveInnerObject(1);
+        final TestRecursiveInnerObject right = new TestRecursiveInnerObject(1);
+        for (final EqualsBuilder builder : Arrays.asList(new EqualsBuilder(), EqualsBuilder.builder().get())) {
+            builder.setTestRecursive(true);
+            assertTrue(builder.append(left, right).isEquals());
+            builder.setBypassReflectionClasses(Arrays.asList(String.class, TestRecursiveInnerObject.class));
+            assertFalse(builder.append(left, right).isEquals());
+        }
     }
 
     @Test

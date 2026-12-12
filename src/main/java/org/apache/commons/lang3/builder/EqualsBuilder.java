@@ -109,7 +109,7 @@ import org.apache.commons.lang3.ClassUtils;
 public class EqualsBuilder extends AbstractReflection implements Builder<Boolean> {
 
     /**
-     * Builds instances of CompareToBuilder.
+     * Builds instances of {@link EqualsBuilder}.
      */
     public static class Builder extends AbstractBuilder<Builder> {
 
@@ -381,14 +381,14 @@ public class EqualsBuilder extends AbstractReflection implements Builder<Boolean
      * @see Object#equals(Object)
      */
     public EqualsBuilder() {
-        super(builder());
-        // set up default classes to bypass reflection for
-        bypassReflectionClasses = new ArrayList<>(1);
-        bypassReflectionClasses.add(String.class); //hashCode field being lazy but not transient
+        this(builder());
     }
 
     private EqualsBuilder(final Builder builder) {
         super(builder);
+        // String caches its hash code lazily in a non-transient field.
+        bypassReflectionClasses = new ArrayList<>(1);
+        bypassReflectionClasses.add(String.class);
     }
 
     /**
