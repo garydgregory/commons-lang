@@ -77,8 +77,10 @@ import org.apache.commons.lang3.ObjectUtils;
  * unless the appropriate permissions are set up correctly. It is also
  * slower than testing explicitly.
  * </p>
+ *
  * <p>
- * See also {@link AbstractBuilder#setForceAccessible(boolean)}
+ * See also {@link AbstractBuilder#setForceAccessible(boolean)} to learn how the {@code "AbstractReflection.forceAccessible"} system property controls
+ * whether {@code reflectionToString} calls {@code setAccessible(true)} on fields.
  * </p>
  *
  * <p>

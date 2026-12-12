@@ -23,8 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
+
 import org.apache.commons.lang3.AbstractLangTest;
 import org.junit.jupiter.api.Test;
+import org.junitpioneer.jupiter.ClearSystemProperty;
+import org.junitpioneer.jupiter.SetSystemProperty;
 
 /**
  * Tests {@link HashCodeBuilder}.
@@ -241,6 +245,7 @@ class HashCodeBuilderTest extends AbstractLangTest {
      * initial value. Regression for the cycle guard leaking into the reflection registry.
      */
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testAppendObjectReflectionHashCodeNotPoisoned() {
         final ReflectionHashCodeMember member = new ReflectionHashCodeMember(42);
         assertEquals(INITIAL * CONSTANT + member.hashCode(),
@@ -553,6 +558,7 @@ class HashCodeBuilderTest extends AbstractLangTest {
     }
 
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testReflectionHashCode() {
         assertEquals(INITIAL * CONSTANT, HashCodeBuilder.reflectionHashCode(new TestObject(0)));
         assertEquals(INITIAL * CONSTANT + 123456, HashCodeBuilder.reflectionHashCode(new TestObject(123456)));
@@ -574,6 +580,7 @@ class HashCodeBuilderTest extends AbstractLangTest {
     }
 
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testReflectionHashCodeExcludeFields() {
         final TestObjectWithMultipleFields x = new TestObjectWithMultipleFields(1, 2, 3);
 
@@ -593,6 +600,19 @@ class HashCodeBuilderTest extends AbstractLangTest {
     }
 
     @Test
+    @SetSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE, value = "false")
+    void testReflectionHashCodeWithoutForcedAccess() {
+        final TestSubObject object = new TestSubObject(1, 2, 3);
+        assertEquals(INITIAL, HashCodeBuilder.reflectionHashCode(object, true));
+        assertEquals(INITIAL, HashCodeBuilder.reflectionHashCode(object, "b"));
+        assertEquals(INITIAL, HashCodeBuilder.reflectionHashCode(object, Collections.singleton("a")));
+        assertEquals(13, HashCodeBuilder.reflectionHashCode(13, 19, object));
+        assertEquals(13, HashCodeBuilder.reflectionHashCode(13, 19, object, true));
+        assertEquals(13, HashCodeBuilder.reflectionHashCode(13, 19, object, true, TestObject.class, "a"));
+    }
+
+    @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testReflectionHierarchyHashCode() {
         assertEquals(INITIAL * CONSTANT * CONSTANT, HashCodeBuilder.reflectionHashCode(new TestSubObject(0, 0, 0)));
         assertEquals(INITIAL * CONSTANT * CONSTANT * CONSTANT, HashCodeBuilder.reflectionHashCode(new TestSubObject(0, 0, 0), true));
@@ -616,6 +636,7 @@ class HashCodeBuilderTest extends AbstractLangTest {
      * Test Objects pointing to each other.
      */
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testReflectionObjectCycle() {
         final ReflectionTestCycleA a = new ReflectionTestCycleA();
         final ReflectionTestCycleB b = new ReflectionTestCycleB();
@@ -690,6 +711,7 @@ class HashCodeBuilderTest extends AbstractLangTest {
     }
 
     @Test
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void testToHashCodeExclude() {
         final TestObjectHashCodeExclude one = new TestObjectHashCodeExclude(1, 2);
         final TestObjectHashCodeExclude2 two = new TestObjectHashCodeExclude2(1, 2);

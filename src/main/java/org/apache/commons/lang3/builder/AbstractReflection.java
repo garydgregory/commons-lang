@@ -25,8 +25,10 @@ import org.apache.commons.lang3.SystemProperties;
 
 /**
  * Abstracts reflection access for reflection-based classes in this package.
+ *
  * <p>
- * See {@link AbstractBuilder#setForceAccessible(boolean)} for details.
+ * See {@link AbstractBuilder#setForceAccessible(boolean)} to learn how the {@code "AbstractReflection.forceAccessible"} system property controls calls to
+ * {@code setAccessible(true)} and how to override it for individual builders.
  * </p>
  *
  * @since 3.21.0
@@ -37,6 +39,11 @@ public abstract class AbstractReflection {
 
     /**
      * Builds an instance of a subclass of {@link AbstractReflection}.
+     *
+     * <p>
+     * The system property {@code "AbstractReflection.forceAccessible"} controls whether instances call {@code setAccessible(true)} on inaccessible fields.
+     * The default is {@code true}. Use {@link #setForceAccessible(boolean)} to override this setting for instances created by this builder.
+     * </p>
      *
      * @param <B> An AbstractBuilder subclass.
      */

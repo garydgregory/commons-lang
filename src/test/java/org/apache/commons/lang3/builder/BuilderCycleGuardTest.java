@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.apache.commons.lang3.AbstractLangTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.ClearSystemProperty;
 
 /**
  * Tests the {@link CycleGuard} use of each builder on cyclic paths shorter than, at, and longer than {@link CycleGuard#LEVELS}.
@@ -307,6 +308,7 @@ class BuilderCycleGuardTest extends AbstractLangTest {
 
     @ParameterizedTest
     @ValueSource(ints = { 1, 2, 31, 32, 33, 34, 100 })
+    @ClearSystemProperty(key = AbstractReflectionTest.FORCE_ACCESSIBLE)
     void hashCodeRing(final int size) {
         final Node ring = ring(size, size - 1);
         // Each node contributes (17 * 37 + label) * 37, and the repeated head contributes zero.

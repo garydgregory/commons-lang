@@ -232,6 +232,42 @@ class AbstractReflectionForceAccessibleTest extends AbstractLangTest {
         });
     }
 
+    @Test
+    void testReflectionHashCodeAgreesWithReflectionEqualsWithoutForcedAccess() {
+        System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, "false");
+        final Sample left = new Sample(4);
+        final Sample right = new Sample(5);
+        assertTrue(EqualsBuilder.reflectionEquals(left, right));
+        assertEquals(HashCodeBuilder.reflectionHashCode(left), HashCodeBuilder.reflectionHashCode(right));
+    }
+
+    @Test
+    void testReflectionHashCodeDoesNotReadPropertyWhenAllFieldsAreExcluded() {
+        withCountingProperties(counting -> {
+            assertEquals(17, HashCodeBuilder.reflectionHashCode(new Sample(4), "a", "b", "c", "d"));
+            assertEquals(0, counting.reads);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void testReflectionHashCodeReadsOnceAcrossFieldsAndSuperclass(final boolean forceAccessible) {
+        System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, Boolean.toString(forceAccessible));
+        final int expected = forceAccessible ? new HashCodeBuilder().append(3).append(4).append(1).append(2).toHashCode() : 17;
+        withCountingProperties(counting -> {
+            assertEquals(expected, HashCodeBuilder.reflectionHashCode(new Sample(4)));
+            assertEquals(1, counting.reads);
+        });
+    }
+
+    @Test
+    void testReflectionHashCodeResolvesPropertyForEachCall() {
+        final Sample sample = new Sample(4);
+        assertEquals(13 * 19 + 3, HashCodeBuilder.reflectionHashCode(13, 19, sample, false, Sample.class, "d"));
+        System.setProperty(AbstractReflectionTest.FORCE_ACCESSIBLE, "false");
+        assertEquals(13, HashCodeBuilder.reflectionHashCode(13, 19, sample, false, Sample.class, "d"));
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void testReflectionToStringReadsOnceAcrossFieldsAndSuperclass(final boolean forceAccessible) {
